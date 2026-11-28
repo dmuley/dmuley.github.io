@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title | escape }} | {% endif %}{{ site.title | escape }}</title>
+  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  {% if page.legacy_hashes %}<script defer src="{{ '/assets/js/legacy-links.js' | relative_url }}"></script>{% endif %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-name" href="{{ '/' | relative_url }}">Dhruv Muley</a>
+      <nav aria-label="Main navigation">
+        <ul>
+          {% for item in site.data.navigation %}
+          <li><a href="{{ item.url | relative_url }}"{% if page.legacy_hashes and item.url != '/' %} id="{{ item.url | remove: '/' }}"{% endif %}{% if page.url == item.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content" class="page-content">
+    {{ content }}
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>Dhruv Muley · Max Planck Institute for Astrophysics</p>
+      <p><a href="mailto:dmuley@mpa-garching.mpg.de">dmuley@mpa-garching.mpg.de</a></p>
+    </div>
+  </footer>
+</body>
+</html>

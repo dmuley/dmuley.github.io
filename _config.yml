@@ -1,0 +1,11 @@
+title: Dhruv Muley
+description: Research in numerical hydrodynamics, radiative transfer, and star and planet formation.
+url: https://dmuley.github.io
+baseurl: ""
+markdown: kramdown
+exclude:
+  - README.md
+  - README.txt
+  - LICENSE.txt
+  - html5up-dimension
+  - html5up-dimension.zip
