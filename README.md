@@ -1,37 +1,44 @@
-## Welcome to GitHub Pages
+# Dhruv Muley's website
 
-You can use the [editor on GitHub](https://github.com/dmuley/dmuley.github.io/edit/master/README.md) to maintain and preview the content for your website in Markdown files.
+This site is built with [Jekyll](https://jekyllrb.com/) and published as static pages by GitHub Pages.
 
-Whenever you commit to this repository, GitHub Pages will run [Jekyll](https://jekyllrb.com/) to rebuild the pages in your site, from the content in your Markdown files.
+## Editing content
 
-### Markdown
+- `index.md` contains the home page and biography.
+- `research.md`, `teaching.md`, and `cv.md` contain the other pages. Add a research publication by copying an existing entry and editing its text and links.
+- `_data/navigation.yml` lists the links in the shared navigation.
+- `_layouts/default.html` contains the shared page structure; `assets/css/site.css` controls the appearance.
+- Images are in `images/`, teaching PDFs in `C10/`, and CV PDFs in `cvs/`. To update the CV, add the new PDF and change its link in `cv.md`.
 
-Markdown is a lightweight and easy-to-use syntax for styling your writing. It includes conventions for
+The lines between `---` at the top of each page specify its layout, title, description, and address. To add a page, create a Markdown file with similar front matter, give it a unique `permalink`, and add it to `_data/navigation.yml` if it belongs in the navigation. For links to local assets, use Jekyll's `relative_url` filter, as in the existing pages.
+
+## Writing equations
+
+Use double dollar signs for LaTeX math in Markdown. Keep an inline expression on the same line as the surrounding text:
 
 ```markdown
-Syntax highlighted code block
-
-# Header 1
-## Header 2
-### Header 3
-
-- Bulleted
-- List
-
-1. Numbered
-2. List
-
-**Bold** and _Italic_ and `Code` text
-
-[Link](url) and ![Image](src)
+The sound speed is $$c_s$$.
 ```
 
-For more details see [GitHub Flavored Markdown](https://guides.github.com/features/mastering-markdown/).
+For a centered equation, put the delimiters on separate lines:
 
-### Jekyll Themes
+```markdown
+$$
+E = mc^2
+$$
+```
 
-Your Pages site will use the layout and styles from the Jekyll theme you have selected in your [repository settings](https://github.com/dmuley/dmuley.github.io/settings). The name of this theme is saved in the Jekyll `_config.yml` configuration file.
+Research descriptions use `<details markdown="1">`, so the same syntax works inside them. MathJax loads from jsDelivr in the visitor's browser; an internet connection and JavaScript are needed to render equations.
 
-### Support or Contact
+## Previewing and publishing
 
-Having trouble with Pages? Check out our [documentation](https://help.github.com/categories/github-pages-basics/) or [contact support](https://github.com/contact) and we’ll help you sort it out.
+Install Ruby and the [GitHub Pages gem](https://github.com/github/pages-gem), then run:
+
+```sh
+gem install github-pages
+jekyll serve
+```
+
+Open the local address printed by Jekyll. GitHub Pages is currently configured to build the root of the `master` branch; changes are published when they reach that branch. The generated `_site/` folder is a local build output and should not be committed.
+
+Older links to `/#intro`, `/#research`, `/#teaching`, and `/#cv` continue to work. Without JavaScript, the latter three lead to their respective links in the main navigation.
