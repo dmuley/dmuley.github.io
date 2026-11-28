@@ -6,9 +6,10 @@
   <title>{% if page.title %}{{ page.title | escape }} | {% endif %}{{ site.title | escape }}</title>
   <meta name="description" content="{{ page.description | default: site.description | escape }}">
   <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
   {% if page.legacy_hashes %}<script defer src="{{ '/assets/js/legacy-links.js' | relative_url }}"></script>{% endif %}
 </head>
-<body>
+<body{% if page.background %} class="{{ page.background | escape }}-background"{% endif %}>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
@@ -29,6 +30,15 @@
     <div class="footer-inner">
       <p>Dhruv Muley · Max Planck Institute for Astrophysics</p>
       <p><a href="mailto:dmuley@mpa-garching.mpg.de">dmuley@mpa-garching.mpg.de</a></p>
+      {% if page.background == 'alma' %}
+      <p class="background-credit">Background: Millimeter/sub-millimeter ALMA dust continuum observations from the Disk Substructures at High Angular Resolution Program (DSHARP). Credit: ALMA / ESO / NAOJ / NRAO / S. Andrews et al / AUI / NSF / S. Dagnello.</p>
+      {% elsif page.background == 'dust' %}
+      <p class="background-credit">Background: Dust and gas distributions in a warped protoplanetary disk. Credit: Dhruv Muley.</p>
+      {% elsif page.background == 'khi' %}
+      <p class="background-credit">Background: Evolution of the Kelvin-Helmholtz instability. Credit: <a href="https://www.astro.princeton.edu/~jstone/Athena/tests/kh/kh.html">Jim Stone</a>.</p>
+      {% else %}
+      <p class="background-credit">Background: The Mice Galaxies. Credit: NASA, H. Ford (JHU), G. Illingworth (UCSC/LO), M. Clampin (STScI), G. Hartig (STScI), the ACS Science Team, ESA.</p>
+      {% endif %}
     </div>
   </footer>
 </body>

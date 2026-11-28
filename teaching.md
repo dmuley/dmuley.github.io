@@ -5,9 +5,7 @@ description: Astronomy C10 teaching experience and course materials.
 permalink: /teaching/
 ---
 
-<p class="eyebrow">Teaching</p>
-
-# Teaching and course materials
+<h1 class="eyebrow section-title">Teaching</h1>
 
 In Fall 2018 I was an "undergraduate student instructor" (teaching assistant) for Alex Filippenko's Astronomy C10, a general astronomy class for non-science majors at UC Berkeley. In this capacity, I led weekly discussion sections and held office hours for ~60 students in a class of 900. Selected course materials I wrote are linked below; quizzes and practice exams are available upon request.
 
@@ -20,8 +18,3 @@ In Fall 2018 I was an "undergraduate student instructor" (teaching assistant) fo
 - [Worksheet 8]({{ '/C10/ws9.pdf' | relative_url }})
 - [Worksheet 9]({{ '/C10/ws10.pdf' | relative_url }})
 - [Worksheet 10]({{ '/C10/ws11.pdf' | relative_url }})
-
-<figure>
-  <img src="{{ '/images/mice_galaxies_2.png' | relative_url }}" alt="The interacting Mice Galaxies, with long tidal tails" loading="lazy">
-  <figcaption>The Mice Galaxies, as seen by Hubble. <strong>Credit:</strong> NASA, H. Ford (JHU), G. Illingworth (UCSC/LO), M. Clampin (STScI), G. Hartig (STScI), the ACS Science Team, ESA.</figcaption>
-</figure>

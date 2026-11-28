@@ -3,6 +3,7 @@ layout: default
 title: Research
 description: Research highlights and publications on numerical methods, protoplanetary disks, and galaxy evolution.
 permalink: /research/
+background: dust
 ---
 
 <h1 class="eyebrow section-title">Research</h1>

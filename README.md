@@ -12,6 +12,24 @@ This site is built with [Jekyll](https://jekyllrb.com/) and published as static 
 
 The lines between `---` at the top of each page specify its layout, title, description, and address. To add a page, create a Markdown file with similar front matter, give it a unique `permalink`, and add it to `_data/navigation.yml` if it belongs in the navigation. For links to local assets, use Jekyll's `relative_url` filter, as in the existing pages.
 
+## Writing equations
+
+Use double dollar signs for LaTeX math in Markdown. Keep an inline expression on the same line as the surrounding text:
+
+```markdown
+The sound speed is $$c_s$$.
+```
+
+For a centered equation, put the delimiters on separate lines:
+
+```markdown
+$$
+E = mc^2
+$$
+```
+
+Research descriptions use `<details markdown="1">`, so the same syntax works inside them. MathJax loads from jsDelivr in the visitor's browser; an internet connection and JavaScript are needed to render equations.
+
 ## Previewing and publishing
 
 Install Ruby and the [GitHub Pages gem](https://github.com/github/pages-gem), then run:
