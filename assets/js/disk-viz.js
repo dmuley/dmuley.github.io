@@ -95,20 +95,20 @@
     function sph(r, th, ph) {
       return project(r * Math.sin(th) * Math.cos(ph), r * Math.sin(th) * Math.sin(ph), r * Math.cos(th));
     }
-    function poly(pts, fill) {
-      ctx.beginPath();
+    // Path helpers: shapes are accumulated into one path and painted once, which keeps redraws fast (notably in Safari)
+    function addPoly(pts) {
       ctx.moveTo(pts[0][0], pts[0][1]);
       for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.closePath();
+    }
+    function paintPath(fill) {
       ctx.fillStyle = fill; ctx.strokeStyle = fill; ctx.lineWidth = 0.5;
       ctx.fill(); ctx.stroke();
-    }
-    function line(pts, closed) {
       ctx.beginPath();
+    }
+    function line(pts) {
       ctx.moveTo(pts[0][0], pts[0][1]);
       for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      if (closed) ctx.closePath();
-      ctx.stroke();
     }
 
     var fine = [];
@@ -122,6 +122,7 @@
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
+      ctx.beginPath();
       scale = Math.min(W / 230, H / 215);
       var f = state.field, k, i, p;
 
@@ -135,23 +136,28 @@
         return { far: d.slice(0, NPHI / 2).map(function (w) { return w.k; }), near: d.slice(NPHI / 2).map(function (w) { return w.k; }) };
       }
       function wallFill(r, ks) {
-        ks.forEach(function (k) {
-          var p0 = phis[k], p1 = p0 + dphi;
-          for (var j = 0; j < fine.length - 1; j++) {
-            poly([sph(r, fine[j], p0), sph(r, fine[j], p1), sph(r, fine[j + 1], p1), sph(r, fine[j + 1], p0)],
-                 colour(norm(f, r, 0.5 * (fine[j] + fine[j + 1])), f.map));
-          }
-        });
+        // Bands darker than the colour scale floor all share one colour, so merge consecutive ones (up to one grid cell) into a single band
+        var j = 0, n = fine.length - 1;
+        while (j < n) {
+          var t = norm(f, r, 0.5 * (fine[j] + fine[j + 1])), j1 = j + 1;
+          if (t <= 0) while (j1 < n && j1 - j < THETA_REFINE && norm(f, r, 0.5 * (fine[j1] + fine[j1 + 1])) <= 0) j1++;
+          ks.forEach(function (k) {
+            var p0 = phis[k], p1 = p0 + dphi;
+            addPoly([sph(r, fine[j], p0), sph(r, fine[j], p1), sph(r, fine[j1], p1), sph(r, fine[j1], p0)]);
+          });
+          paintPath(colour(t, f.map));
+          j = j1;
+        }
       }
 
       // Back-to-front fills: far outer wall, midplane, then the inner wall's near half (faces the viewer)
       wallFill(rOut, halves(rOut).far);
       for (i = 0; i < nr - 1; i++) {
-        var col = colour(norm(f, Math.sqrt(rs[i] * rs[i + 1]), mid), f.map);
         for (k = 0; k < NPHI; k++) {
           var q0 = phis[k], q1 = q0 + dphi;
-          poly([sph(rs[i], mid, q0), sph(rs[i + 1], mid, q0), sph(rs[i + 1], mid, q1), sph(rs[i], mid, q1)], col);
+          addPoly([sph(rs[i], mid, q0), sph(rs[i + 1], mid, q0), sph(rs[i + 1], mid, q1), sph(rs[i], mid, q1)]);
         }
+        paintPath(colour(norm(f, Math.sqrt(rs[i] * rs[i + 1]), mid), f.map));
       }
       wallFill(rIn, halves(rIn).near);
 
@@ -167,22 +173,28 @@
       function surfaceR(th) { for (var i = 0; i < nr; i++) ring(rs[i], th); radials(th); }
       ctx.lineWidth = 0.6;
       ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
       surfaceR(mid);
+      ctx.stroke();
 
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath();
       [rIn, rOut].forEach(function (r) {            // inner and outer walls
         for (var t = 0; t < NTHETA; t++) ring(r, thetas[t]);
         for (var k = 0; k < NPHI; k++) line([sph(r, thetas[0], phis[k]), sph(r, thetas[NTHETA - 1], phis[k])]);
       });
       surfaceR(thetas[0]);                          // upper and lower polar surfaces
       surfaceR(thetas[NTHETA - 1]);
+      ctx.stroke();
 
       ctx.lineWidth = 2.4;                          // domain corners and midplane outline
       ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
       [rIn, rOut].forEach(function (r) {
         ring(r, thetas[0]); ring(r, thetas[NTHETA - 1]); ring(r, mid);
       });
+      ctx.stroke();
     }
 
     // Drag to spin
