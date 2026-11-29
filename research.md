@@ -8,14 +8,20 @@ background: dust
 
 <h1 class="eyebrow section-title">Research</h1>
 
-My work uses numerical simulations to explore the physics of planet-forming disks and other astrophysical systems. The publications below include links to the papers and descriptions of the work.
+Stars, planets, and galaxies are far too large and distant to ever be brought into a laboratory. The closest we can get to running controlled experiments on them is with computer simulations, modeling their evolution from physical first principles. As an undergraduate, I used numerical hydrodynamics methods to study the evolution of protoplanetary disks, in order to understand how gravitational disk-planet interaction and thermodynamics may have shaped the wide cavities and majestic spirals in observed systems.
+
+As the level of detail accessible to observations increases, so too must our computational treatment of the underlying physics. As a PhD student and a postdoc, I have developed extensions to the [PLUTO](https://plutocode.ph.unito.it) hydrodynamics code to stably and accurately capture the dynamical and thermodynamical coupling of gas, dust, and radiation. Post-processing snapshots from these simulations with the Monte Carlo radiative-transfer tool [RADMC3D](https://www.ita.uni-heidelberg.de/~dullemond/software/radmc-3d/) has predicted sometimes striking observational consequences.<!---In the future, I want to incorporate AI/ML somehow.--> The research highlights below describe a selection of my work; a full publication list can be found in [my CV]({{ '/cvs/cv_2026_09.pdf' | relative_url }}).
+
+<div id="disk-viz" class="disk-viz"></div>
+<script defer src="{{ '/assets/js/disk-viz.js' | relative_url }}"></script>
 
 ## Numerical methods
 
 <details markdown="1">
-<summary><h3>Radiation hydrodynamics with multiple dust species</h3></summary>
+<summary><h3>Radiation hydrodynamics with multiple dust species</h3><span class="paper-summary">Simulating how gas, radiation, and different dust populations exchange energy and dynamically evolve in planet-forming disks. <span class="paper-links"><a href="https://doi.org/10.1051/0004-6361/202661657">Paper</a> · <a href="https://arxiv.org/abs/2609.30252">arXiv: 2609.30252</a></span></span></summary>
 
-**Muley, Dhruv**; Melon Fuksman, Julio David; Sudarshan, Prakruti; Ziampras, Alexandros; Flock, Mario. *Astronomy and Astrophysics*, accepted (2026). [Paper](https://doi.org/10.1051/0004-6361/202661657) · [arXiv: 2609.30252](https://arxiv.org/abs/2609.30252)
+**Muley, Dhruv**; Melon Fuksman, Julio David; Sudarshan, Prakruti; Ziampras, Alexandros; Flock, Mario. *Astronomy and Astrophysics*, accepted (2026).
+{: .paper-citation }
 
 <figure>
   <img src="{{ '/images/analytical_vs_numerical_temps_0d.png' | relative_url }}" alt="Comparison of analytical and numerical temperatures for gas and multiple dust species over time" loading="lazy">
@@ -26,9 +32,10 @@ In this work, we generalize the previous three-temperature method (3T; see below
 </details>
 
 <details markdown="1">
-<summary><h3>Three-temperature radiation hydrodynamics with PLUTO</h3></summary>
+<summary><h3>Three-temperature radiation hydrodynamics with PLUTO</h3><span class="paper-summary">A three-temperature method models how gas, dust, and radiation exchange heat in planet-forming disks. <span class="paper-links"><a href="https://www.aanda.org/articles/aa/full_html/2023/10/aa47101-23/aa47101-23.html">Paper</a> · <a href="https://arxiv.org/abs/2308.03504">arXiv: 2308.03504</a></span></span></summary>
 
-**Muley, Dhruv**; Melon Fuksman, Julio David; Klahr, Hubert. *Astronomy and Astrophysics*, 678, A162 (2023). [Paper](https://www.aanda.org/articles/aa/full_html/2023/10/aa47101-23/aa47101-23.html) · [arXiv: 2308.03504](https://arxiv.org/abs/2308.03504)
+**Muley, Dhruv**; Melon Fuksman, Julio David; Klahr, Hubert. *Astronomy and Astrophysics*, 678, A162 (2023).
+{: .paper-citation }
 
 <figure>
   <img src="{{ '/images/three_temp_fig.jpeg' | relative_url }}" alt="Evolution of gas, dust, and radiation temperatures toward equilibrium" loading="lazy">
@@ -41,23 +48,36 @@ In a protoplanetary disk system, stellar irradiation strikes the disk at the τ=
 ## Protoplanetary disks
 
 <details markdown="1">
-<summary><h3>Thermal and kinematic signatures of accreting protoplanets</h3></summary>
+<summary><h3>Can gap-edge illumination excite spirals in protoplanetary disks?</h3><span class="paper-summary">
+Self-consistent radiation hydrodynamics encourages the development of large-scale, shadow-driven spiral structure, which simpler thermodynamic prescriptions lack. <span class="paper-links">Paper <a href="https://www.aanda.org/articles/aa/full_html/2024/10/aa51554-24/aa51554-24.html">1</a>, <a href="https://www.aanda.org/articles/aa/full_html/2026/01/aa57938-25/aa57938-25.html">2</a> · arXiv: <a href="https://arxiv.org/abs/2408.16461">2408.16461</a>, <a href="https://arxiv.org/abs/2511.22527">2511.22527</a></span></span></summary>
 
-**Muley, Dhruv**; Melon Fuksman, Julio David; Klahr, Hubert. *Astronomy and Astrophysics*, 687, A213 (2024). [Paper](https://www.aanda.org/articles/aa/full_html/2024/07/aa49739-24/aa49739-24.html) · [arXiv: 2405.03375](https://arxiv.org/abs/2405.03375)
+**Muley, Dhruv**; Melon Fuksman, Julio David; Klahr, Hubert. *Astronomy and Astrophysics*, 690, A355 (2024).<br />
+**Muley, Dhruv**; Hühn, León-Alexander; Jiang, Haochang; Melon Fuksman, Julio David. *Astronomy and Astrophysics*, 705, A239 (2025).
+{: .paper-citation }
+
+
+<!---
+<summary><h3>Thermal and kinematic signatures of accreting protoplanets</h3><span class="paper-summary">How do radiation transfer, dust-gas thermal coupling, and planetary accretion luminosity affect the observable signatures of nascent planets? <span class="paper-links"><a href="https://www.aanda.org/articles/aa/full\_html/2024/07/aa49739-24/aa49739-24.html">Paper</a> · <a href="https://arxiv.org/abs/2405.03375">arXiv: 2405.03375</a></span></span></summary>
+
+**Muley, Dhruv**; Melon Fuksman, Julio David; Klahr, Hubert. *Astronomy and Astrophysics*, 687, A213 (2024).
+-->
+Description coming soon!
 </details>
 
 <details markdown="1">
-<summary><h3>Observational signatures of planets in protoplanetary disks: Temperature structures in spiral arms</h3></summary>
+<summary><h3>Observational signatures of planets in protoplanetary disks: Temperature structures in spiral arms</h3><span class="paper-summary">How do planet mass and disk cooling rate influence the strength of planet-driven spiral arms?. <span class="paper-links"><a href="https://doi.org/10.3847/1538-3881/ac141f">Paper</a> · <a href="https://arxiv.org/abs/2107.06323">arXiv: 2107.06323</a></span></span></summary>
 
-**Muley, Dhruv**; Dong, Ruobing; Fung, Jeffrey. *The Astronomical Journal*, 162, 4 (2021). [Paper](https://doi.org/10.3847/1538-3881/ac141f) · [arXiv: 2107.06323](https://arxiv.org/abs/2107.06323)
+**Muley, Dhruv**; Dong, Ruobing; Fung, Jeffrey. *The Astronomical Journal*, 162, 4 (2021).
+{: .paper-citation }
 
 As a research assistant with Ruobing Dong at the University of Victoria, I simulated the strength and observability of the spiral temperature perturbations created by planet-driven spirals in protoplanetary disks, for a range of cooling prescriptions (effectively isothermal, intermediate, and effectively adiabatic). We found that the spirals generated by Saturn- and Jupiter-mass planets in adiabatic disks should be clearly detectable in the 12-CO brightness temperature—creating signatures reminiscent of those found in the TW Hya system by [Richard Teague *et al.*](https://iopscience.iop.org/article/10.3847/1538-4357/ac88ca). Buoyancy spirals were found to be thin but prominent close to the planet, while Lindblad spirals extended further away.
 </details>
 
 <details markdown="1">
-<summary><h3>PDS 70: A transition disk sculpted by a single planet</h3></summary>
+<summary><h3>PDS 70: A transition disk sculpted by a single planet?</h3><span class="paper-summary">A single multi-Jupiter-mass planet on an eccentric orbit is capable of carving a wide, deep cavity, such as that seen in the PDS 70 transition disk. <span class="paper-links"><a href="https://iopscience.iop.org/article/10.3847/2041-8213/ab24d0">Paper</a> · <a href="https://arxiv.org/abs/1902.07191">arXiv: 1902.07191</a></span></span></summary>
 
-**Muley, Dhruv**; Fung, Jeffrey; van der Marel, Nienke. *The Astrophysical Journal Letters*, 879, 1 (2019). [Paper](https://iopscience.iop.org/article/10.3847/2041-8213/ab24d0) · [arXiv: 1902.07191](https://arxiv.org/abs/1902.07191)
+**Muley, Dhruv**; Fung, Jeffrey; van der Marel, Nienke. *The Astrophysical Journal Letters*, 879, 1 (2019).
+{: .paper-citation }
 
 <figure>
   <img src="{{ '/images/PDS_70_ESO.jpg' | relative_url }}" alt="Scattered-light image of the PDS 70 disk and its planet candidate" loading="lazy">
@@ -72,9 +92,10 @@ Using the [PEnGUIn](http://w.astro.berkeley.edu/%7Efung/penguin.html) hydrodynam
 ## Galaxies and cosmology
 
 <details markdown="1">
-<summary><h3>Progenitor-mass-dependent yields amplify intrinsic scatter in dwarf-galaxy elemental abundance ratios</h3></summary>
+<summary><h3>Progenitor-mass-dependent yields amplify intrinsic scatter in dwarf-galaxy elemental abundance ratios</h3><span class="paper-summary">Allowing supernova yields to vary with stellar mass increases the spread of elemental abundances in simulated dwarf galaxies. <span class="paper-links"><a href="https://doi.org/10.1093/mnras/stab2572">Paper</a> · <a href="https://arxiv.org/abs/2008.04901">arXiv: 2008.04901</a></span></span></summary>
 
-**Muley, Dhruv**; Wheeler, Coral R.; Hopkins, Philip F.; Wetzel, Andrew; Emerick, Andrew; Kereš, Dušan. *Monthly Notices of the Royal Astronomical Society*, 508, 1, 508–515 (2021). [Paper](https://doi.org/10.1093/mnras/stab2572) · [arXiv: 2008.04901](https://arxiv.org/abs/2008.04901)
+**Muley, Dhruv**; Wheeler, Coral R.; Hopkins, Philip F.; Wetzel, Andrew; Emerick, Andrew; Kereš, Dušan. *Monthly Notices of the Royal Astronomical Society*, 508, 1, 508–515 (2021).
+{: .paper-citation }
 
 The [FIRE](https://fire.northwestern.edu/about-fire/) project has, over the past decade, produced increasingly accurate simulations of galaxy evolution, addressing problems from missing-satellites to the Kennicutt-Schmidt relation. Among the remaining discrepancies is the fact that in observed stars, the ratio of α-elements (e.g., Mg, Si, Ca, Ti) to iron ([α/Fe]) exhibits a wide intrinsic scatter at any given metallicity [Fe/H]; in simulations, however, stars tend to lie on a tight [α/Fe]-[Fe/H] relation. One potential cause is that in typical simulations, all Type II supernovae (which produce most α-elements, particularly at early times) are identical, with uniform IMF-averaged yields. Thus, when they enrich the surrounding gas (which subsequently forms future generations of stars), they do so with a constant ratio of [α/Fe].
 

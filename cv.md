@@ -15,4 +15,4 @@ My expertise lies in developing and using large-scale numerical simulation techn
 * Research Assistant, University of Victoria, Canada (2020–21)
 * Bachelor Degree (Physics, Astrophysics), University of California, Berkeley (2016–20)
 
-[View my full CV (PDF)]({{ '/cvs/cv_2026_09.pdf' | relative_url }}) · [LinkedIn](https://www.linkedin.com/in/dhruvmuley)
+[View my full CV (PDF)]({{ '/cvs/cv_2026_09.pdf' | relative_url }}) · [LinkedIn](https://www.linkedin.com/in/dhruvmuley) · [ORCID](https://orcid.org/0000-0001-6394-3215)

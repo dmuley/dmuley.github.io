@@ -9,7 +9,8 @@ background: alma
   <div>
     <p class="eyebrow">Theoretical astrophysics · Numerical methods</p>
     <h1>Dhruv Muley</h1>
-    <p class="hero-subtitle"><a href="https://www.mpa-garching.mpg.de/person/150323/2377">MPA Postdoctoral Fellow, Max Planck Institute for Astrophysics</a></p>
+    <p class="hero-subtitle"><a href="https://www.mpa-garching.mpg.de/person/150323/2377">MPA Postdoctoral Fellow, Max Planck Institute for Astrophysics</a><br>
+      <a href="mailto:dmuley@mpa-garching.mpg.de">dmuley@mpa-garching.mpg.de</a></p>
     <p class="lead">I study the physics of planet-forming disks using state-of-the-art hydrodynamics and radiation transfer simulations, with a view to understanding the rich diversity of disk features revealed by high-resolution, multi-wavelength observations.</p>
     <div class="hero-links">
       <a class="button" href="{{ '/research/' | relative_url }}">Explore my research</a>
