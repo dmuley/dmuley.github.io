@@ -109,8 +109,10 @@ figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
 
 /* Interactive disk visual */
 .disk-viz { margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(16, 24, 32, 0.8); }
-.dv-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.dv-tabs { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.dv-tab-arrow { color: var(--muted); flex-shrink: 0; }
 .dv-tabs button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.8rem; cursor: pointer; }
+.dv-tabs button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .dv-tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
 .dv-controls { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; border: 0; margin: 0 0 0.75rem; padding: 0; }
 .dv-controls legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
@@ -123,4 +125,9 @@ figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
 .dv-ticks span { position: absolute; transform: translateY(-50%); line-height: 1; }
 .dv-barlabel { grid-column: 1 / -1; line-height: 1.2; margin-top: 0.3rem; }
 .dv-caption { font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0; }
+.dv-photons { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.dv-photons[hidden] { display: none; }
+.dv-photons input { width: 6.5rem; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; }
+.dv-photons button { font: inherit; font-size: 0.85rem; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.6rem; cursor: pointer; }
+.dv-status { color: var(--muted); font-size: 0.85rem; }
 .dv-reset { order: 2; margin-left: auto; font: inherit; font-size: 0.85rem; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.6rem; cursor: pointer; }
