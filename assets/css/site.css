@@ -120,3 +120,4 @@ figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
 .dv-ticks span { position: absolute; transform: translateY(-50%); line-height: 1; }
 .dv-barlabel { grid-column: 1 / -1; line-height: 1.2; margin-top: 0.3rem; }
 .dv-caption { font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0; }
+.dv-reset { order: 2; margin-left: auto; font: inherit; font-size: 0.85rem; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.6rem; cursor: pointer; }

@@ -6,7 +6,7 @@
   var R_GRID_MIN = 1, R_OUT = 100;         // au; the grid is built over 1-100 au
   var R_CLIP = 5;                          // cells inside this radius are dropped
   var TH_HALF = 0.6;                       // theta spans pi/2 +/- 0.6
-  var TILT = 30 * Math.PI / 180;           // polar axis angle from the screen plane, toward viewer
+  var TILT = 30 * Math.PI / 180;           // initial polar-axis angle from the screen plane, toward viewer
   var THETA_REFINE = 8;                    // fill resolution along theta (the large-dust layer is thinner than one grid cell)
   var DYNAMIC_RANGE = 6;                   // decades shown below the peak gas density
 
@@ -49,14 +49,18 @@
   function mountDiskPane(el) {
     el.innerHTML =
       '<fieldset class="dv-controls"><legend>Density field</legend></fieldset>' +
-      '<div class="dv-stage"><canvas class="dv-canvas" role="img" aria-label="Spherical-polar grid of a protoplanetary disk coloured by density, viewed with the polar axis tilted 30 degrees toward the viewer. Drag to rotate."></canvas>' +
+      '<div class="dv-stage"><canvas class="dv-canvas" role="img" aria-label="Spherical-polar grid of a protoplanetary disk coloured by density, initially viewed with the polar axis tilted 30 degrees toward the viewer. Drag to rotate to any angle."></canvas>' +
       '<div class="dv-colorbar"><div class="dv-bar"></div><div class="dv-ticks"></div><div class="dv-barlabel"></div></div></div>' +
-      '<p class="dv-caption">Spherical grid clipped to 5\u2013100 au (log-spaced radii from a 1\u2013100 au, 100-point grid; 136 azimuths; 26 polar angles over \u03c0/2 \u00b1 0.6), with every cell edge drawn. The near half of the outer wall is cut away to show the interior. Drag to spin.</p>';
+      '<p class="dv-caption">Spherical grid clipped to 5\u2013100 au (log-spaced radii from a 1\u2013100 au, 100-point grid; 136 azimuths; 26 polar angles over \u03c0/2 \u00b1 0.6), with every cell edge drawn. The near half of the outer wall is cut away to show the interior. Drag to rotate the disk to any viewing angle.</p>';
 
     var controls = el.querySelector('.dv-controls');
+    var reset = document.createElement('button');
+    reset.type = 'button'; reset.className = 'dv-reset'; reset.textContent = 'Reset view';
+    controls.appendChild(reset);
     var canvas = el.querySelector('canvas');
     var ctx = canvas.getContext('2d');
-    var state = { field: FIELDS[0], spin: 0.4 };
+    var SPIN0 = 0.4;
+    var state = { field: FIELDS[0], spin: SPIN0, tilt: TILT };
     var name = 'dv-field-' + Math.random().toString(36).slice(2);
 
     FIELDS.forEach(function (f, idx) {
@@ -84,10 +88,10 @@
       ticks.appendChild(tick);
     }
 
-    var cT = Math.cos(TILT), sT = Math.sin(TILT);
     var W = 0, H = 0, scale = 1;
 
     function project(x, y, z) {
+      var cT = Math.cos(state.tilt), sT = Math.sin(state.tilt);
       var rx = x * Math.cos(state.spin) - y * Math.sin(state.spin);
       var ry = x * Math.sin(state.spin) + y * Math.cos(state.spin);
       return [W / 2 + rx * scale, H / 2 - (z * cT + ry * sT) * scale, z * sT - ry * cT];
@@ -171,7 +175,7 @@
         for (var k = 0; k < NPHI; k++) line([sph(rIn, th, phis[k]), sph(rOut, th, phis[k])]);
       }
       function surfaceR(th) { for (var i = 0; i < nr; i++) ring(rs[i], th); radials(th); }
-      ctx.lineWidth = 0.6;
+      ctx.lineWidth = 0.35;
       ctx.strokeStyle = 'rgba(255,255,255,0.22)';
       ctx.beginPath();
       surfaceR(mid);
@@ -198,15 +202,17 @@
     }
 
     // Drag to spin
-    var dragX = null;
+    var dragX = null, dragY = null;
     canvas.style.touchAction = 'none';
-    canvas.addEventListener('pointerdown', function (e) { dragX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointerdown', function (e) { dragX = e.clientX; dragY = e.clientY; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', function (e) {
       if (dragX === null) return;
       state.spin += (e.clientX - dragX) * 0.008; dragX = e.clientX;
+      state.tilt = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, state.tilt + (e.clientY - dragY) * 0.008)); dragY = e.clientY;
       if (!pending) { pending = true; requestAnimationFrame(function () { pending = false; draw(); }); }
     });
     canvas.addEventListener('pointerup', function () { dragX = null; });
+    reset.addEventListener('click', function () { state.spin = SPIN0; state.tilt = TILT; draw(); });
     canvas.addEventListener('pointercancel', function () { dragX = null; });
     var pending = false;
 
