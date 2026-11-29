@@ -8,12 +8,16 @@
   var TH_HALF = 0.6;                       // theta spans pi/2 +/- 0.6
   var TILT = 30 * Math.PI / 180;           // polar axis angle from the screen plane, toward viewer
   var THETA_REFINE = 8;                    // fill resolution along theta (the large-dust layer is thinner than one grid cell)
-  var DYNAMIC_RANGE = 6;                   // decades shown below each field's peak
+  var DYNAMIC_RANGE = 6;                   // decades shown below the peak gas density
+
+  var DUST_TO_GAS = 0.01;                  // global dust-to-gas ratio; dust colour scales are referenced to this fraction of the peak gas density
+  var INFERNO = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
+  var BLUES = [[2, 8, 30], [8, 29, 88], [12, 60, 140], [33, 102, 172], [65, 150, 205], [116, 196, 220], [180, 228, 238], [240, 252, 255]];
 
   var FIELDS = [
-    { id: 'gas',   label: 'Gas',                              h: 0.075 },
-    { id: 'small', label: 'Small dust (\u00b5m / sub-\u00b5m)', h: 0.07 },
-    { id: 'large', label: 'Large dust (mm / sub-mm)',         h: 0.02 }
+    { id: 'gas',   label: 'Gas',                              h: 0.075, eps: 1,     map: BLUES,   ref: 1 },
+    { id: 'small', label: 'Small dust (\u00b5m / sub-\u00b5m)', h: 0.07,  eps: 0.001, map: INFERNO, ref: DUST_TO_GAS },
+    { id: 'large', label: 'Large dust (mm / sub-mm)',         h: 0.02,  eps: 0.009, map: INFERNO, ref: DUST_TO_GAS }
   ];
 
   var logR = [], phis = [], thetas = [];
@@ -21,18 +25,20 @@
   for (i = 0; i < NPHI; i++) phis.push(2 * Math.PI * i / NPHI);
   for (i = 0; i < NTHETA; i++) thetas.push(Math.PI / 2 - TH_HALF + 2 * TH_HALF * i / (NTHETA - 1));
 
-  // rho ~ Sigma/H * exp(-z^2 / 2H^2) with Sigma ~ 1/r, H = h r, i.e. r^-2 times a Gaussian; normalised to its own peak (1 au midplane).
+  var rGrid = logR.map(Math.exp).filter(function (r) { return r >= R_CLIP; });
+
+  // rho = eps * Sigma / (sqrt(2 pi) H) * exp(-z^2 / 2H^2), Sigma ~ 1/r, H = h r, eps = dust-to-gas ratio (1 for gas).
+  // Normalised to the peak gas density (times the global dust-to-gas ratio for the dust colour scales).
+  var RHO_REF = 1 / (FIELDS[0].h * rGrid[0] * rGrid[0]);
   function density(field, r, theta) {
     var H = field.h * r, z = r * Math.cos(theta);
-    return Math.pow(r, -2) * Math.exp(-0.5 * z * z / (H * H));
+    return field.eps / (field.h * r * r) * Math.exp(-0.5 * z * z / (H * H)) / (RHO_REF * field.ref);
   }
 
-  // Colour map (inferno-like stops)
-  var STOPS = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
-  function colour(t) {
+  function colour(t, map) {
     t = Math.max(0, Math.min(1, t));
-    var x = t * (STOPS.length - 1), k = Math.min(STOPS.length - 2, Math.floor(x)), f = x - k;
-    var a = STOPS[k], b = STOPS[k + 1];
+    var x = t * (map.length - 1), k = Math.min(map.length - 2, Math.floor(x)), f = x - k;
+    var a = map[k], b = map[k + 1];
     return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * f) + ',' + Math.round(a[1] + (b[1] - a[1]) * f) + ',' + Math.round(a[2] + (b[2] - a[2]) * f) + ')';
   }
   function norm(field, r, theta) {
@@ -44,7 +50,7 @@
     el.innerHTML =
       '<fieldset class="dv-controls"><legend>Density field</legend></fieldset>' +
       '<div class="dv-stage"><canvas class="dv-canvas" role="img" aria-label="Spherical-polar grid of a protoplanetary disk coloured by density, viewed with the polar axis tilted 30 degrees toward the viewer. Drag to rotate."></canvas>' +
-      '<div class="dv-colorbar"><div class="dv-bar"></div><div class="dv-ticks"></div><div class="dv-barlabel">log\u2081\u2080 \u03c1 / \u03c1<sub>max</sub></div></div></div>' +
+      '<div class="dv-colorbar"><div class="dv-bar"></div><div class="dv-ticks"></div><div class="dv-barlabel"></div></div></div>' +
       '<p class="dv-caption">Spherical grid clipped to 5\u2013100 au (log-spaced radii from a 1\u2013100 au, 100-point grid; 136 azimuths; 26 polar angles over \u03c0/2 \u00b1 0.6), with every cell edge drawn. The near half of the outer wall is cut away to show the interior. Drag to spin.</p>';
 
     var controls = el.querySelector('.dv-controls');
@@ -57,16 +63,20 @@
       var label = document.createElement('label');
       var input = document.createElement('input');
       input.type = 'radio'; input.name = name; input.value = f.id; input.checked = idx === 0;
-      input.addEventListener('change', function () { state.field = f; draw(); });
+      input.addEventListener('change', function () { state.field = f; updateBar(); draw(); });
       label.appendChild(input);
       label.appendChild(document.createTextNode(' ' + f.label + ' (h = ' + f.h + ')'));
       controls.appendChild(label);
     });
 
-    var bar = el.querySelector('.dv-bar'), ticks = el.querySelector('.dv-ticks');
-    var stops = [];
-    for (var s = 0; s <= 10; s++) stops.push(colour(1 - s / 10));
-    bar.style.background = 'linear-gradient(' + stops.join(',') + ')';
+    var barLabel = el.querySelector('.dv-barlabel'), bar = el.querySelector('.dv-bar'), ticks = el.querySelector('.dv-ticks');
+    function updateBar() {
+      var stops = [];
+      for (var s = 0; s <= 10; s++) stops.push(colour(1 - s / 10, state.field.map));
+      barLabel.innerHTML = state.field.ref === 1 ? 'log\u2081\u2080 \u03c1 / \u03c1<sub>gas,max</sub>' : 'log\u2081\u2080 \u03c1 / (0.01 \u03c1<sub>gas,max</sub>)';
+      bar.style.background = 'linear-gradient(' + stops.join(',') + ')';
+    }
+    updateBar();
     for (var d = 0; d <= DYNAMIC_RANGE; d++) {
       var tick = document.createElement('span');
       tick.textContent = String(-d);
@@ -103,7 +113,7 @@
 
     var fine = [];
     for (var j = 0; j <= (NTHETA - 1) * THETA_REFINE; j++) fine.push(thetas[0] + 2 * TH_HALF * j / ((NTHETA - 1) * THETA_REFINE));
-    var rs = logR.map(Math.exp).filter(function (r) { return r >= R_CLIP; });
+    var rs = rGrid;
 
     function draw() {
       var rect = canvas.getBoundingClientRect();
@@ -129,7 +139,7 @@
           var p0 = phis[k], p1 = p0 + dphi;
           for (var j = 0; j < fine.length - 1; j++) {
             poly([sph(r, fine[j], p0), sph(r, fine[j], p1), sph(r, fine[j + 1], p1), sph(r, fine[j + 1], p0)],
-                 colour(norm(f, r, 0.5 * (fine[j] + fine[j + 1]))));
+                 colour(norm(f, r, 0.5 * (fine[j] + fine[j + 1])), f.map));
           }
         });
       }
@@ -137,7 +147,7 @@
       // Back-to-front fills: far outer wall, midplane, then the inner wall's near half (faces the viewer)
       wallFill(rOut, halves(rOut).far);
       for (i = 0; i < nr - 1; i++) {
-        var col = colour(norm(f, Math.sqrt(rs[i] * rs[i + 1]), mid));
+        var col = colour(norm(f, Math.sqrt(rs[i] * rs[i + 1]), mid), f.map);
         for (k = 0; k < NPHI; k++) {
           var q0 = phis[k], q1 = q0 + dphi;
           poly([sph(rs[i], mid, q0), sph(rs[i + 1], mid, q0), sph(rs[i + 1], mid, q1), sph(rs[i], mid, q1)], col);
@@ -145,21 +155,33 @@
       }
       wallFill(rIn, halves(rIn).near);
 
-      // Every cell edge (constant r, theta or phi) on all four bounding surfaces and the midplane
-      ctx.lineWidth = 0.6;
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      // Every cell edge (constant r, theta or phi): thin in the midplane, thicker on the four bounding surfaces
       function ring(r, th) {
         var q = [];
         for (var k = 0; k <= NPHI; k++) q.push(sph(r, th, 2 * Math.PI * k / NPHI));
         line(q);
       }
+      function radials(th) {
+        for (var k = 0; k < NPHI; k++) line([sph(rIn, th, phis[k]), sph(rOut, th, phis[k])]);
+      }
+      function surfaceR(th) { for (var i = 0; i < nr; i++) ring(rs[i], th); radials(th); }
+      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      surfaceR(mid);
+
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
       [rIn, rOut].forEach(function (r) {            // inner and outer walls
         for (var t = 0; t < NTHETA; t++) ring(r, thetas[t]);
         for (var k = 0; k < NPHI; k++) line([sph(r, thetas[0], phis[k]), sph(r, thetas[NTHETA - 1], phis[k])]);
       });
-      [thetas[0], mid, thetas[NTHETA - 1]].forEach(function (th) {   // upper, mid and lower surfaces
-        for (var i = 0; i < nr; i++) ring(rs[i], th);
-        for (var k = 0; k < NPHI; k++) line([sph(rIn, th, phis[k]), sph(rOut, th, phis[k])]);
+      surfaceR(thetas[0]);                          // upper and lower polar surfaces
+      surfaceR(thetas[NTHETA - 1]);
+
+      ctx.lineWidth = 2.4;                          // domain corners and midplane outline
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      [rIn, rOut].forEach(function (r) {
+        ring(r, thetas[0]); ring(r, thetas[NTHETA - 1]); ring(r, mid);
       });
     }
 

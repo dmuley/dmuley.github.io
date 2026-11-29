@@ -114,9 +114,9 @@ figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
 .dv-controls label { cursor: pointer; }
 .dv-stage { display: flex; gap: 1rem; align-items: stretch; }
 .dv-canvas { flex: 1; min-width: 0; aspect-ratio: 4 / 3; cursor: grab; }
-.dv-colorbar { display: grid; grid-template-columns: 1rem 1.5rem; grid-template-rows: 1fr auto; column-gap: 0.3rem; font-size: 0.8rem; min-width: 5.5rem; }
+.dv-colorbar { display: grid; grid-template-columns: 1rem 1.5rem; grid-template-rows: 1fr auto; column-gap: 0.3rem; font-size: 0.8rem; min-width: 7rem; }
 .dv-bar { border: 1px solid var(--line); }
 .dv-ticks { position: relative; }
 .dv-ticks span { position: absolute; transform: translateY(-50%); line-height: 1; }
-.dv-barlabel { grid-column: 1 / -1; white-space: nowrap; margin-top: 0.3rem; }
+.dv-barlabel { grid-column: 1 / -1; line-height: 1.2; margin-top: 0.3rem; }
 .dv-caption { font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0; }
