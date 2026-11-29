@@ -83,10 +83,13 @@ img { display: block; max-width: 100%; height: auto; }
 .intro-section { max-width: 52rem; margin-top: 5rem; }
 .intro-section h2 { margin-top: 0; }
 
-details { padding: 0.9rem 1.1rem; border-left: 3px solid #a4c4ca; background: rgba(43, 53, 61, 0.95); }
+details { padding: 0.9rem 1.1rem; border-left: 3px solid #a4c4ca; border-radius: 0.4rem; background: rgba(43, 53, 61, 0.95); }
 .page-content > details + details { margin-top: 1rem; }
 summary { color: #b7e5f4; cursor: pointer; font-weight: 700; }
 summary h3 { display: inline; }
+.paper-summary { display: block; margin-top: 0.4rem; color: var(--ink); font-size: 0.9em; font-style: italic; font-weight: 400; }
+.paper-links { font-style: normal; }
+.paper-citation { font-size: 0.95em; }
 details[open] summary { margin-bottom: 1rem; }
 details p:last-child { margin-bottom: 0; }
 figure { max-width: 40rem; margin: 2rem 0; }
