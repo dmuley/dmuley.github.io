@@ -10,6 +10,9 @@ background: dust
 
 My work uses numerical simulations to explore the physics of planet-forming disks and other astrophysical systems. The publications below include links to the papers and descriptions of the work.
 
+<div id="disk-viz" class="disk-viz"></div>
+<script defer src="{{ '/assets/js/disk-viz.js' | relative_url }}"></script>
+
 ## Numerical methods
 
 <details markdown="1">
