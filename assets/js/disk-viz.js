@@ -9,6 +9,7 @@
   var TILT = 30 * Math.PI / 180;           // initial polar-axis angle from the screen plane, toward viewer
   var DYNAMIC_RANGE = 6;                   // decades shown below the peak gas density
   var GAP_RADIUS = 25, GAP_WIDTH = 5, GAP_DEPTH = 0.001, GAP_TIME = 100;
+  var DEFAULT_WARP_ANGLE = 0.1;
   var SIM_END = 1000, SIM_RATE = 62.5, SIM_STEP = 2; // orbits, orbits per second, orbits per density update
   var PROFILE_SAMPLES_PER_AU = 40;
 
@@ -62,6 +63,21 @@
     var index = Math.min(Math.floor(pos), profile.length - 2);
     return profile[index] + (profile[index + 1] - profile[index]) * (pos - index);
   }
+  // The inner disk tilts about the x-axis; the outer disk stays fixed, with a smooth transition across the gap.
+  function makeWarp(time, amplitude) {
+    var angle = amplitude * Math.tanh(time / (2 * GAP_TIME));
+    return { angle: angle, sin: Math.sin(angle), cos: Math.cos(angle), gradient: 1.5 * angle / (2 * GAP_WIDTH) };
+  }
+  function warpAngle(radius, warp) {
+    var u = Math.max(0, Math.min(1, (radius - (GAP_RADIUS - GAP_WIDTH)) / (2 * GAP_WIDTH)));
+    return warp.angle * (1 - u * u * (3 - 2 * u));
+  }
+  function diskHeight(y, z, radius, warp) {
+    if (radius >= GAP_RADIUS + GAP_WIDTH) return z;
+    if (radius <= GAP_RADIUS - GAP_WIDTH) return z * warp.cos - y * warp.sin;
+    var angle = warpAngle(radius, warp);
+    return z * Math.cos(angle) - y * Math.sin(angle);
+  }
   function colour(t, map) {
     t = Math.max(0, Math.min(1, t));
     var x = t * (map.length - 1), k = Math.min(map.length - 2, Math.floor(x)), f = x - k;
@@ -78,7 +94,7 @@
       '<div class="dv-colorbar"><div class="dv-bar"></div><div class="dv-ticks"></div><div class="dv-barlabel"></div></div></div>' +
       '<p class="dv-caption">' + (radiative
         ? 'This illustrative radiative-transfer model uses the frozen simulation snapshot at ' + state.snapshotTime.toLocaleString() + ' orbits; it is not a full radiative-transfer calculation. The opaque 200\u00d7200 image plane hides the disk, so it is revealed only by collected photons, using an illustrative opacity and brightness stretch. For molecular lines and near-infrared, stellar photons scatter off disk points, travel toward the viewer, and add exp(\u2212(\u03c4<sub>star</sub> + \u03c4<sub>obs</sub>)) to the pixel they hit. Millimeter/submillimeter photons originate in the disk and carry only exp(\u2212\u03c4<sub>obs</sub>). The disk orientation is locked while photons accumulate; rotating or restarting discards collected images. Finished images feed the Mock observations tab.'
-        : 'This illustrative analytical model is not a hydrodynamical simulation. A gap opens around 25 au on a 100-orbit timescale; small grains gradually deplete beyond 30 au to suggest radial drift. Large grains form a deeper gap and an enhanced ring near 30 au, while the outer disk is more strongly depleted. These prescribed changes do not enforce mass conservation. Density is shown as a translucent projection through the volume. Drag to rotate. Pause or rewind to pass the current disk to Radiative transfer; playing again or changing the snapshot clears collected images.') + '</p>';
+        : 'This illustrative analytical model is not a hydrodynamical simulation. A gap opens around 25 au on a 100-orbit timescale, while the inner disk gradually tilts relative to the outer disk toward the selected final misalignment. Small grains gradually deplete beyond 30 au to suggest radial drift. Large grains form a deeper gap and an enhanced ring near 30 au, while the outer disk is more strongly depleted. These prescribed changes do not enforce mass conservation. Density is shown as a translucent projection through the volume on a fixed grid. Drag to rotate. Pause or rewind to pass the current disk to Radiative transfer; playing again or changing the snapshot clears collected images.') + '</p>';
 
     var controls = el.querySelector('.dv-controls');
     var reset = document.createElement('button');
@@ -147,7 +163,9 @@
       simControls.innerHTML = '<button type="button" class="dv-sim-start" aria-label="Play simulation" title="Play simulation"><span aria-hidden="true">\u25b6</span></button>' +
         '<button type="button" class="dv-sim-reset" aria-label="Rewind simulation" title="Rewind simulation"><span aria-hidden="true">\u25c0\u25c0</span></button>' +
         '<label>Time (orbits) <input type="range" class="dv-sim-time" min="0" max="' + SIM_END + '" step="' + SIM_STEP + '"></label>' +
-        '<output class="dv-status dv-sim-status"></output>';
+        '<output class="dv-status dv-sim-status"></output>' +
+        '<label>Misalignment (radians) <input type="range" class="dv-warp-angle" min="0" max="0.4" step="0.01" value="' + state.warpAngle + '"></label>' +
+        '<output class="dv-warp-value">' + state.warpAngle.toFixed(2) + ' rad</output>';
       controls.appendChild(simControls);
       simButton = simControls.querySelector('.dv-sim-start');
       simSlider = simControls.querySelector('.dv-sim-time');
@@ -168,8 +186,9 @@
       };
       function captureSnapshot() {
         state.simulationTime = simulationSample();
-        if (state.snapshotTime !== state.simulationTime) state.mc = {};
+        if (state.snapshotTime !== state.simulationTime || state.snapshotWarpAngle !== state.warpAngle) state.mc = {};
         state.snapshotTime = state.simulationTime;
+        state.snapshotWarpAngle = state.warpAngle;
         if (state.refresh) state.refresh();
         updateSimulationControls();
       }
@@ -204,6 +223,13 @@
         stopSimulation(); state.simulationTime = time;
         if (capture) captureSnapshot();
         else updateSimulationControls();
+        draw();
+      });
+      var warpInput = simControls.querySelector('.dv-warp-angle'), warpValue = simControls.querySelector('.dv-warp-value');
+      warpInput.addEventListener('input', function () {
+        state.warpAngle = Number(warpInput.value);
+        warpValue.textContent = state.warpAngle.toFixed(2) + ' rad';
+        if (state.snapshotTime !== null) captureSnapshot();
         draw();
       });
       updateSimulationControls();
@@ -243,6 +269,7 @@
       volumeCanvas.height = height;
       var image = volumeCtx.createImageData(width, height), pixels = image.data;
       var cT = Math.cos(state.tilt), sT = Math.sin(state.tilt);
+      var cS = Math.cos(state.spin), sS = Math.sin(state.spin), warp = makeWarp(sampleTime, state.warpAngle);
       var pixelScale = W / (width * scale), halfTheta = Math.sin(TH_HALF);
       var logFactor = Math.log(field.eps / (field.h * RHO_REF * field.ref));
       var invRange = 1 / (DYNAMIC_RANGE * Math.LN10), invH2 = 0.5 / (field.h * field.h);
@@ -250,9 +277,11 @@
       // Largest |z|/r with visible density (at the inner edge); everything outside this wedge is skipped
       var A = logFactor - Math.log(rIn * rIn * Math.cos(TH_HALF) * Math.cos(TH_HALF)) + Math.log(field.id === 'large' ? 5 : 1) + DYNAMIC_RANGE * Math.LN10;
       var wedge = Math.min(halfTheta, 1.001 * field.h * Math.sqrt(2 * Math.max(A, 0)));
-      var absSin = Math.max(Math.abs(sT), 0.05), rate = absSin + wedge;
+      var broadWedge = wedge + Math.abs(warp.sin);
+      var absSin = Math.max(Math.abs(sT) + Math.abs(warp.sin) + (GAP_RADIUS + GAP_WIDTH) * warp.gradient, 0.05);
+      var rate = Math.abs(sT) + broadWedge;
 
-      // Front-to-back compositing with adaptive steps: empty space is crossed in large strides (|z| - wedge*r is a safe distance bound),
+      // Front-to-back compositing with adaptive steps: the broadened wedge encloses the tilted layer,
       // while inside the layer each step moves at most a quarter of the local scale height vertically.
       for (var y = 0; y < height; y++) {
         var up = (height / 2 - y - 0.5) * pixelScale;
@@ -266,7 +295,7 @@
             var depth = extent - travelled;
             var z = up * cT + depth * sT;
             var r2 = right * right + up * up + depth * depth, r = Math.sqrt(r2);
-            var gap = Math.abs(z) - wedge * r;
+            var gap = Math.abs(z) - broadWedge * r;
             if (gap > 0) { travelled += Math.max(0.02, 0.9 * gap / rate); continue; }
             if (r2 < rIn * rIn) { travelled += 0.5; continue; }
             var step = Math.min(0.25 * field.h * r / absSin, 0.1 * r);
@@ -274,6 +303,9 @@
             z = up * cT + depth * sT;
             r2 = right * right + up * up + depth * depth; r = Math.sqrt(r2);
             travelled += step;
+            var ry = up * sT - depth * cT;
+            var diskY = -right * sS + ry * cS;
+            z = diskHeight(diskY, z, r, warp);
             if (r2 < rIn * rIn || z * z > r2 * halfTheta * halfTheta) continue;
             var cylindrical2 = r2 - z * z, cylindrical = Math.sqrt(cylindrical2);
             var surfaceLog = surfaceLogAt(surfaceLogs, cylindrical);
@@ -312,7 +344,7 @@
     var totalPhotons = state.total, shownEmitted = -1, cur = null;
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var sinWedge = Math.sin(TH_HALF), rInner = rGrid[0], rOuter = rGrid[rGrid.length - 1];
-    var rtProfiles = {};
+    var rtProfiles = {}, rtWarp = radiative ? makeWarp(state.snapshotTime, state.snapshotWarpAngle) : null;
     if (radiative) FIELDS.forEach(function (field) { rtProfiles[field.id] = makeSurfaceProfile(field, state.snapshotTime); });
 
     function imaging() { return radiative; }
@@ -340,8 +372,9 @@
     // Illustrative opacity, normalised per field at the inner midplane, follows the frozen density.
     function opacityAt(x, y, z, field) {
       var r2 = x * x + y * y + z * z;
+      z = diskHeight(y, z, Math.sqrt(r2), rtWarp);
       if (r2 < rInner * rInner || r2 > rOuter * rOuter || z * z > r2 * sinWedge * sinWedge) return 0;
-      var cylindrical2 = x * x + y * y, cylindrical = Math.sqrt(cylindrical2);
+      var cylindrical2 = r2 - z * z, cylindrical = Math.sqrt(cylindrical2);
       return TAU0 * rInner * rInner / cylindrical2 * Math.exp(-z * z / (2 * field.h * field.h * cylindrical2) + surfaceLogAt(rtProfiles[field.id], cylindrical));
     }
     function viewDirection() {
@@ -349,7 +382,8 @@
       return [-cT * Math.sin(state.spin), -cT * Math.cos(state.spin), sT];
     }
     function tauToObserver(p, field) {
-      var d = viewDirection(), s = 0, tau = 0, absS = Math.max(Math.abs(d[2]), 0.05);
+      var d = viewDirection(), s = 0, tau = 0;
+      var absS = Math.max(Math.abs(d[2]) + Math.abs(rtWarp.sin) + (GAP_RADIUS + GAP_WIDTH) * rtWarp.gradient, 0.05);
       var dot = p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
       var end = -dot + Math.sqrt(Math.max(0, dot * dot + rOuter * rOuter - p[0] * p[0] - p[1] * p[1] - p[2] * p[2]));
       while (s < end) {
@@ -365,6 +399,9 @@
       var s = rInner, tau = 0;
       while (s < r) {
         var ds = Math.min(r - s, GAP_WIDTH / 4, 0.1 * s);
+        if (rtWarp.gradient > 0 && s < GAP_RADIUS + GAP_WIDTH && s + ds > GAP_RADIUS - GAP_WIDTH) {
+          ds = Math.min(ds, 0.25 * field.h / rtWarp.gradient);
+        }
         var u = (s + 0.5 * ds) / r;
         tau += opacityAt(p[0] * u, p[1] * u, p[2] * u, field) * ds;
         s = ds >= r - s ? r : s + ds;
@@ -390,7 +427,9 @@
         var sinTh = Math.sqrt(1 - cosTh * cosTh), cylindrical = r * sinTh;
         var t = 1 + (logFactor - 2 * Math.log(cylindrical) - cosTh * cosTh / (2 * field.h * field.h * sinTh * sinTh) + surfaceLogAt(rtProfiles[field.id], cylindrical)) * invRange;
         if (t <= 0 || Math.random() > t) continue;
-        var photon = { p: [r * sinTh * Math.cos(ph), r * sinTh * Math.sin(ph), r * cosTh], r: r, born: 0, scattered: 0, stage: 0 };
+        var angle = warpAngle(r, rtWarp), c = Math.cos(angle), s = Math.sin(angle);
+        var localY = r * sinTh * Math.sin(ph), localZ = r * cosTh;
+        var photon = { p: [r * sinTh * Math.cos(ph), localY * c - localZ * s, localY * s + localZ * c], r: r, born: 0, scattered: 0, stage: 0 };
         if (thermal(field)) { photon.thermal = true; photon.value = Math.exp(-tauToObserver(photon.p, field)); return photon; }
         photon.value = Math.exp(-(tauFromStar(photon.p, r, field) + tauToObserver(photon.p, field)));
         return photon;
@@ -704,7 +743,7 @@
     body.id = id + '-panel';
     root.appendChild(tabs); root.appendChild(body);
     var cleanup = null, buttons = [];
-    var state = { spin: 0.4, tilt: TILT, simulationField: FIELDS[0], simulationTime: 0, snapshotTime: null, radiativeField: FIELDS[0], mc: {}, total: 10000, beam: 0.1, mockField: null, refresh: null };
+    var state = { spin: 0.4, tilt: TILT, warpAngle: DEFAULT_WARP_ANGLE, simulationField: FIELDS[0], simulationTime: 0, snapshotTime: null, snapshotWarpAngle: null, radiativeField: FIELDS[0], mc: {}, total: 10000, beam: 0.1, mockField: null, refresh: null };
 
     function tabLocked(i) { return (PANES[i].radiative && state.snapshotTime === null) || (PANES[i].mock && !anyComplete(state)); }
     function refreshTabs() {
