@@ -108,7 +108,7 @@ figcaption { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; }
 }
 
 /* Interactive disk visual */
-.disk-viz { margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(16, 24, 32, 0.8); }
+.disk-viz { max-width: 52rem; margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(16, 24, 32, 0.8); }
 .dv-tabs { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .dv-tab-arrow { color: var(--muted); flex-shrink: 0; }
 .dv-tabs button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.8rem; cursor: pointer; }
