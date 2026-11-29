@@ -8,8 +8,12 @@
   var TH_HALF = 0.6;                       // theta spans pi/2 +/- 0.6
   var TILT = 30 * Math.PI / 180;           // initial polar-axis angle from the screen plane, toward viewer
   var DYNAMIC_RANGE = 6;                   // decades shown below the peak gas density
+  var GAP_RADIUS = 25, GAP_WIDTH = 5, GAP_DEPTH = 0.001, GAP_TIME = 100;
+  var SIM_END = 1000, SIM_RATE = 62.5, SIM_STEP = 2; // orbits, orbits per second, orbits per density update
+  var PROFILE_SAMPLES_PER_AU = 40;
 
   var NPIX = 200;                          // image-plane pixels per side (1 au each)
+  var MAX_PHOTONS = 1000000;
   var STRETCH = 0.4;                       // brightness stretch: colour position = (flux / peak)^STRETCH
   var ARCSEC_PER_AU = 1 / 100;             // assumed distance of 100 pc
   var ARCSEC_PER_PIX = 2 * R_OUT / NPIX * ARCSEC_PER_AU;
@@ -32,9 +36,32 @@
 
   var rGrid = logR.map(Math.exp).filter(function (r) { return r >= R_CLIP; });
 
-  // rho = eps * Sigma / (sqrt(2 pi) H) * exp(-z^2 / 2H^2), Sigma ~ 1/r, H = h r, eps = dust-to-gas ratio (1 for gas).
+  // rho = eps * Sigma / (sqrt(2 pi) H) * exp(-z^2 / 2H^2), Sigma ~ 1/R, H = h R, with cylindrical radius R.
   // Normalised to the peak gas density (times the global dust-to-gas ratio for the dust colour scales).
   var RHO_REF = 1 / (FIELDS[0].h * rGrid[0] * rGrid[0]);
+  function surfaceFactor(radius, time, field) {
+    var growth = Math.tanh(time / (2 * GAP_TIME));
+    var d = (radius - GAP_RADIUS) / GAP_WIDTH;
+    var gap = 1 - growth * (1 - GAP_DEPTH) * Math.exp(-0.5 * d * d * d * d);
+    if (field.id === 'small') return gap * Math.exp(-time / 500 * Math.max(0, (radius - 30) / (R_OUT - 30)));
+    if (field.id !== 'large') return gap;
+    var progress = growth / Math.tanh(SIM_END / (2 * GAP_TIME));
+    var dustGap = 1 - progress * (1 - GAP_DEPTH) * Math.exp(-0.5 * d * d * d * d);
+    var ring = (radius - GAP_RADIUS - GAP_WIDTH) / 1.75;
+    var enhancement = 2.85 * progress * Math.exp(-0.5 * ring * ring * ring * ring);
+    var drift = Math.exp(-4 * progress * (1 - Math.exp(-Math.max(0, radius - 35) / 10)));
+    return (gap * dustGap + enhancement) * drift;
+  }
+  function makeSurfaceProfile(field, time) {
+    var profile = new Float64Array((R_OUT + 10) * PROFILE_SAMPLES_PER_AU + 1);
+    for (var n = 0; n < profile.length; n++) profile[n] = Math.log(surfaceFactor(n / PROFILE_SAMPLES_PER_AU, time, field));
+    return profile;
+  }
+  function surfaceLogAt(profile, radius) {
+    var pos = Math.min(radius * PROFILE_SAMPLES_PER_AU, profile.length - 1);
+    var index = Math.min(Math.floor(pos), profile.length - 2);
+    return profile[index] + (profile[index + 1] - profile[index]) * (pos - index);
+  }
   function colour(t, map) {
     t = Math.max(0, Math.min(1, t));
     var x = t * (map.length - 1), k = Math.min(map.length - 2, Math.floor(x)), f = x - k;
@@ -50,8 +77,8 @@
       ' Drag to rotate."></canvas>' +
       '<div class="dv-colorbar"><div class="dv-bar"></div><div class="dv-ticks"></div><div class="dv-barlabel"></div></div></div>' +
       '<p class="dv-caption">' + (radiative
-        ? 'These views illustrate the material associated with each observation type; they are not full radiative-transfer images. The opaque 200\u00d7200 image plane hides the disk, so it is revealed only by collected photons, using an illustrative opacity (and a square-root-like brightness stretch). For molecular lines and near-infrared, stellar photons (yellow) scatter off random points in the disk, travel straight toward the viewer, and add exp(\u2212(\u03c4<sub>star</sub> + \u03c4<sub>obs</sub>)) to the pixel they hit. At millimeter/submillimeter wavelengths the radiation is thermal emission from the dust itself, so photons start at random points in the disk and carry only exp(\u2212\u03c4<sub>obs</sub>). The disk orientation is locked while photons accumulate; once emission finishes, rotating (or pressing Restart) discards all collected images and starts a new observation. The finished images feed the Mock observations tab.'
-        : 'Numerical simulations use basic physical principles to obtain quantities such as density, temperature, or velocity within a protoplanetary disk. Density is shown as a translucent projection through the volume, using illustrative opacity; overlapping colours blend. Drag to rotate.') + '</p>';
+        ? 'This illustrative radiative-transfer model uses the frozen simulation snapshot at ' + state.snapshotTime.toLocaleString() + ' orbits; it is not a full radiative-transfer calculation. The opaque 200\u00d7200 image plane hides the disk, so it is revealed only by collected photons, using an illustrative opacity and brightness stretch. For molecular lines and near-infrared, stellar photons scatter off disk points, travel toward the viewer, and add exp(\u2212(\u03c4<sub>star</sub> + \u03c4<sub>obs</sub>)) to the pixel they hit. Millimeter/submillimeter photons originate in the disk and carry only exp(\u2212\u03c4<sub>obs</sub>). The disk orientation is locked while photons accumulate; rotating or restarting discards collected images. Finished images feed the Mock observations tab.'
+        : 'This illustrative analytical model is not a hydrodynamical simulation. A gap opens around 25 au on a 100-orbit timescale; small grains gradually deplete beyond 30 au to suggest radial drift. Large grains form a deeper gap and an enhanced ring near 30 au, while the outer disk is more strongly depleted. These prescribed changes do not enforce mass conservation. Density is shown as a translucent projection through the volume. Drag to rotate. Pause or rewind to pass the current disk to Radiative transfer; playing again or changing the snapshot clears collected images.') + '</p>';
 
     var controls = el.querySelector('.dv-controls');
     var reset = document.createElement('button');
@@ -99,18 +126,87 @@
     if (radiative) {
       photonControls = document.createElement('div');
       photonControls.className = 'dv-photons';
-      photonControls.innerHTML = '<label>Photons to emit <input type="number" class="dv-count" min="100" max="200000" step="1000" value="10000"></label>' +
+      photonControls.innerHTML = '<label>Photons to emit <input type="number" class="dv-count" min="100" max="' + MAX_PHOTONS + '" step="1000" value="10000"> (max 1,000,000)</label>' +
         '<button type="button" class="dv-restart">Restart</button><span class="dv-status" role="status"></span>';
       controls.appendChild(photonControls);
       countInput = photonControls.querySelector('.dv-count');
       countInput.value = state.total;
       statusEl = photonControls.querySelector('.dv-status');
       countInput.addEventListener('change', function () {
-        totalPhotons = state.total = Math.max(100, Math.min(200000, Math.round(Number(countInput.value)) || 10000));
+        totalPhotons = state.total = Math.max(100, Math.min(MAX_PHOTONS, Math.round(Number(countInput.value)) || 10000));
         countInput.value = totalPhotons;
         restartPhotons();
       });
       photonControls.querySelector('.dv-restart').addEventListener('click', restartPhotons);
+    }
+    var simControls, simButton, simTime, simSlider, stopSimulation, simRunning = false, simRaf = null, simLast = null, simDrawn = null, simSampleDrawn = null;
+    function simulationSample() { return Math.floor(state.simulationTime / SIM_STEP) * SIM_STEP; }
+    if (!radiative) {
+      simControls = document.createElement('div');
+      simControls.className = 'dv-photons';
+      simControls.innerHTML = '<button type="button" class="dv-sim-start" aria-label="Play simulation" title="Play simulation"><span aria-hidden="true">\u25b6</span></button>' +
+        '<button type="button" class="dv-sim-reset" aria-label="Rewind simulation" title="Rewind simulation"><span aria-hidden="true">\u25c0\u25c0</span></button>' +
+        '<label>Time (orbits) <input type="range" class="dv-sim-time" min="0" max="' + SIM_END + '" step="' + SIM_STEP + '"></label>' +
+        '<output class="dv-status dv-sim-status"></output>';
+      controls.appendChild(simControls);
+      simButton = simControls.querySelector('.dv-sim-start');
+      simSlider = simControls.querySelector('.dv-sim-time');
+      simTime = simControls.querySelector('.dv-sim-status');
+      function updateSimulationControls() {
+        simSlider.value = simulationSample();
+        simTime.textContent = simulationSample().toLocaleString() + ' / ' + SIM_END.toLocaleString() + ' orbits';
+        var action = simRunning ? 'Pause simulation' : 'Play simulation';
+        simButton.setAttribute('aria-label', action);
+        simButton.title = action;
+        simButton.firstChild.textContent = simRunning ? '\u275a\u275a' : '\u25b6';
+      }
+      stopSimulation = function () {
+        simRunning = false; simLast = null; simDrawn = null;
+        if (simRaf !== null) cancelAnimationFrame(simRaf);
+        simRaf = null;
+        updateSimulationControls();
+      };
+      function captureSnapshot() {
+        state.simulationTime = simulationSample();
+        if (state.snapshotTime !== state.simulationTime) state.mc = {};
+        state.snapshotTime = state.simulationTime;
+        if (state.refresh) state.refresh();
+        updateSimulationControls();
+      }
+      function simulationFrame(now) {
+        if (!simRunning) return;
+        if (document.hidden) simLast = null;
+        else {
+          if (simLast !== null) state.simulationTime = Math.min(SIM_END, state.simulationTime + Math.min(0.25, (now - simLast) / 1000) * SIM_RATE);
+          simLast = now;
+          if ((simDrawn === null || now - simDrawn >= 100 || state.simulationTime >= SIM_END) && simSampleDrawn !== simulationSample()) {
+            simDrawn = now; simSampleDrawn = simulationSample();
+            updateSimulationControls(); draw();
+          }
+          if (state.simulationTime >= SIM_END) { stopSimulation(); captureSnapshot(); return; }
+        }
+        simRaf = requestAnimationFrame(simulationFrame);
+      }
+      simButton.addEventListener('click', function () {
+        if (simRunning) { stopSimulation(); captureSnapshot(); draw(); return; }
+        if (state.simulationTime >= SIM_END) state.simulationTime = 0;
+        state.snapshotTime = null; state.mc = {};
+        if (state.refresh) state.refresh();
+        simRunning = true; simLast = null; simDrawn = null; simSampleDrawn = null;
+        updateSimulationControls();
+        simRaf = requestAnimationFrame(simulationFrame);
+      });
+      simControls.querySelector('.dv-sim-reset').addEventListener('click', function () {
+        stopSimulation(); state.simulationTime = 0; captureSnapshot(); draw();
+      });
+      simSlider.addEventListener('input', function () {
+        var time = Number(simSlider.value), capture = simRunning || state.snapshotTime !== null;
+        stopSimulation(); state.simulationTime = time;
+        if (capture) captureSnapshot();
+        else updateSimulationControls();
+        draw();
+      });
+      updateSimulationControls();
     }
     updateBar();
 
@@ -133,8 +229,14 @@
     var rs = rGrid;
     var volumeCanvas = document.createElement('canvas');
     var volumeCtx = volumeCanvas.getContext('2d');
+    var surfaceLogs, cachedField = null, cachedTime = -1;
 
     function drawVolume(field, rIn, rOut) {
+      var sampleTime = simulationSample();
+      if (cachedField !== field || cachedTime !== sampleTime) {
+        surfaceLogs = makeSurfaceProfile(field, sampleTime);
+        cachedField = field; cachedTime = sampleTime;
+      }
       var width = Math.max(1, Math.min(400, Math.round(W)));
       var height = Math.max(1, Math.round(width * H / W));
       volumeCanvas.width = width;
@@ -146,7 +248,7 @@
       var invRange = 1 / (DYNAMIC_RANGE * Math.LN10), invH2 = 0.5 / (field.h * field.h);
 
       // Largest |z|/r with visible density (at the inner edge); everything outside this wedge is skipped
-      var A = logFactor - Math.log(rIn * rIn) + DYNAMIC_RANGE * Math.LN10;
+      var A = logFactor - Math.log(rIn * rIn * Math.cos(TH_HALF) * Math.cos(TH_HALF)) + Math.log(field.id === 'large' ? 5 : 1) + DYNAMIC_RANGE * Math.LN10;
       var wedge = Math.min(halfTheta, 1.001 * field.h * Math.sqrt(2 * Math.max(A, 0)));
       var absSin = Math.max(Math.abs(sT), 0.05), rate = absSin + wedge;
 
@@ -173,7 +275,9 @@
             r2 = right * right + up * up + depth * depth; r = Math.sqrt(r2);
             travelled += step;
             if (r2 < rIn * rIn || z * z > r2 * halfTheta * halfTheta) continue;
-            var t = 1 + (logFactor - Math.log(r2) - z * z * invH2 / r2) * invRange;
+            var cylindrical2 = r2 - z * z, cylindrical = Math.sqrt(cylindrical2);
+            var surfaceLog = surfaceLogAt(surfaceLogs, cylindrical);
+            var t = 1 + (logFactor - Math.log(cylindrical2) - z * z * invH2 / cylindrical2 + surfaceLog) * invRange;
             if (t <= 0) continue;
             t = Math.min(t, 1);
             var alpha = 1 - Math.exp(-t * t * step * 0.3 / (field.h * r));
@@ -208,6 +312,8 @@
     var totalPhotons = state.total, shownEmitted = -1, cur = null;
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var sinWedge = Math.sin(TH_HALF), rInner = rGrid[0], rOuter = rGrid[rGrid.length - 1];
+    var rtProfiles = {};
+    if (radiative) FIELDS.forEach(function (field) { rtProfiles[field.id] = makeSurfaceProfile(field, state.snapshotTime); });
 
     function imaging() { return radiative; }
     function thermal(field) { return field.id === 'large'; }
@@ -231,25 +337,37 @@
     }
     if (radiative) useField(state[fieldIndex]);
 
-    // Radial opacity per unit length, kappa*rho = TAU0 (rIn/r)^2 exp(-z^2/2H^2): the same for every species once normalised to its own midplane.
-    function opacityAt(x, y, z, h) {
+    // Illustrative opacity, normalised per field at the inner midplane, follows the frozen density.
+    function opacityAt(x, y, z, field) {
       var r2 = x * x + y * y + z * z;
       if (r2 < rInner * rInner || r2 > rOuter * rOuter || z * z > r2 * sinWedge * sinWedge) return 0;
-      return TAU0 * rInner * rInner / r2 * Math.exp(-z * z / (2 * h * h * r2));
+      var cylindrical2 = x * x + y * y, cylindrical = Math.sqrt(cylindrical2);
+      return TAU0 * rInner * rInner / cylindrical2 * Math.exp(-z * z / (2 * field.h * field.h * cylindrical2) + surfaceLogAt(rtProfiles[field.id], cylindrical));
     }
     function viewDirection() {
       var cT = Math.cos(state.tilt), sT = Math.sin(state.tilt);
       return [-cT * Math.sin(state.spin), -cT * Math.cos(state.spin), sT];
     }
-    function tauToObserver(p, h) {
+    function tauToObserver(p, field) {
       var d = viewDirection(), s = 0, tau = 0, absS = Math.max(Math.abs(d[2]), 0.05);
-      for (var n = 0; n < 400; n++) {
+      var dot = p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
+      var end = -dot + Math.sqrt(Math.max(0, dot * dot + rOuter * rOuter - p[0] * p[0] - p[1] * p[1] - p[2] * p[2]));
+      while (s < end) {
         var x = p[0] + d[0] * s, y = p[1] + d[1] * s, z = p[2] + d[2] * s, r = Math.sqrt(x * x + y * y + z * z);
-        if (r > rOuter) break;
-        var ds = Math.max(0.05, Math.min(0.25 * h * r / absS, 0.1 * r));
-        s += 0.5 * ds;
-        tau += opacityAt(p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s, h) * ds;
-        s += 0.5 * ds;
+        var ds = Math.min(end - s, Math.max(0.05, Math.min(0.25 * field.h * r / absS, 0.1 * r, GAP_WIDTH / 4)));
+        var mid = s + 0.5 * ds;
+        tau += opacityAt(p[0] + d[0] * mid, p[1] + d[1] * mid, p[2] + d[2] * mid, field) * ds;
+        s = ds >= end - s ? end : s + ds;
+      }
+      return tau;
+    }
+    function tauFromStar(p, r, field) {
+      var s = rInner, tau = 0;
+      while (s < r) {
+        var ds = Math.min(r - s, GAP_WIDTH / 4, 0.1 * s);
+        var u = (s + 0.5 * ds) / r;
+        tau += opacityAt(p[0] * u, p[1] * u, p[2] * u, field) * ds;
+        s = ds >= r - s ? r : s + ds;
       }
       return tau;
     }
@@ -269,12 +387,12 @@
       for (var tries = 0; tries < 60; tries++) {
         var r = Math.exp(logIn + Math.random() * (logOut - logIn));
         var cosTh = (2 * Math.random() - 1) * sinWedge, ph = 2 * Math.PI * Math.random();
-        var t = 1 + (logFactor - 2 * Math.log(r) - cosTh * cosTh / (2 * field.h * field.h)) * invRange;
+        var sinTh = Math.sqrt(1 - cosTh * cosTh), cylindrical = r * sinTh;
+        var t = 1 + (logFactor - 2 * Math.log(cylindrical) - cosTh * cosTh / (2 * field.h * field.h * sinTh * sinTh) + surfaceLogAt(rtProfiles[field.id], cylindrical)) * invRange;
         if (t <= 0 || Math.random() > t) continue;
-        var sinTh = Math.sqrt(1 - cosTh * cosTh), E = Math.exp(-cosTh * cosTh / (2 * field.h * field.h));
         var photon = { p: [r * sinTh * Math.cos(ph), r * sinTh * Math.sin(ph), r * cosTh], r: r, born: 0, scattered: 0, stage: 0 };
-        if (thermal(field)) { photon.thermal = true; photon.value = Math.exp(-tauToObserver(photon.p, field.h)); return photon; }
-        photon.value = Math.exp(-(TAU0 * rInner * E * (1 - rInner / r) + tauToObserver(photon.p, field.h)));
+        if (thermal(field)) { photon.thermal = true; photon.value = Math.exp(-tauToObserver(photon.p, field)); return photon; }
+        photon.value = Math.exp(-(tauFromStar(photon.p, r, field) + tauToObserver(photon.p, field)));
         return photon;
       }
       return null;
@@ -348,14 +466,17 @@
       var field = state[fieldIndex];
       if (field !== photonField) useField(field);
       if (lastTime !== null && cur.emitted < totalPhotons) {
-        var rate = Math.max(100, Math.min(3000, totalPhotons / 20));
-        spawnDebt += Math.min(0.1, (now - lastTime) / 1000) * rate;
+        var rate = Math.max(200, Math.min(6000, totalPhotons / 10));
+        spawnDebt = Math.min(rate * 0.1, spawnDebt + Math.min(0.1, (now - lastTime) / 1000) * rate);
+        var deadline = performance.now() + 8;
         for (; spawnDebt >= 1 && cur.emitted < totalPhotons; spawnDebt--) {
           var photon = scatterPhoton(field);
           cur.emitted++;
-          if (!photon) continue;
-          if (reducedMotion || photons.length >= MAX_VISIBLE) deposit(photon);
-          else { photon.born = now; if (photon.thermal) { photon.stage = 1; photon.scattered = now; } photons.push(photon); }
+          if (photon) {
+            if (reducedMotion || photons.length >= MAX_VISIBLE) deposit(photon);
+            else { photon.born = now; if (photon.thermal) { photon.stage = 1; photon.scattered = now; } photons.push(photon); }
+          }
+          if (performance.now() >= deadline) { spawnDebt--; break; }
         }
       }
       lastTime = now;
@@ -451,6 +572,7 @@
     draw();
     return function () {
       window.removeEventListener('resize', onResize);
+      if (!radiative) stopSimulation();
       if (radiative) flushPhotons();
       if (pending !== null) cancelAnimationFrame(pending);
       if (raf !== null) cancelAnimationFrame(raf);
@@ -501,9 +623,9 @@
     });
     var beamBox = document.createElement('div');
     beamBox.className = 'dv-photons';
-    beamBox.innerHTML = '<label>Beam FWHM (arcsec) <input type="number" class="dv-beam" min="0.01" max="1" step="0.01" value="' + state.beam + '"></label><span class="dv-status"></span>';
+    beamBox.innerHTML = '<label>Beam FWHM (arcsec) <input type="range" class="dv-beam" min="0" max="0.5" step="0.01" value="' + state.beam + '"></label><output class="dv-beam-value">' + state.beam.toFixed(2) + ' arcsec</output><span class="dv-status"></span>';
     controls.appendChild(beamBox);
-    var beamInput = beamBox.querySelector('input'), info = beamBox.querySelector('.dv-status');
+    var beamInput = beamBox.querySelector('input'), beamValue = beamBox.querySelector('.dv-beam-value'), info = beamBox.querySelector('.dv-status');
     var bar = el.querySelector('.dv-bar'), ticks = el.querySelector('.dv-ticks');
     function updateBar() {
       var stops = [], map = state.mockField.map, s;
@@ -553,14 +675,9 @@
     }
     var pending = null;
     beamInput.addEventListener('input', function () {
-      var v = Number(beamInput.value);
-      if (!(v >= 0.01 && v <= 1)) return;
-      state.beam = v;
+      state.beam = Number(beamInput.value);
+      beamValue.textContent = state.beam.toFixed(2) + ' arcsec';
       if (pending === null) pending = requestAnimationFrame(function () { pending = null; draw(); });
-    });
-    beamInput.addEventListener('change', function () {
-      state.beam = Math.max(0.01, Math.min(1, Number(beamInput.value) || 0.1));
-      beamInput.value = state.beam; draw();
     });
     var onResize = function () { draw(); };
     window.addEventListener('resize', onResize);
@@ -587,19 +704,19 @@
     body.id = id + '-panel';
     root.appendChild(tabs); root.appendChild(body);
     var cleanup = null, buttons = [];
-    var state = { spin: 0.4, tilt: TILT, simulationField: FIELDS[0], radiativeField: FIELDS[0], mc: {}, total: 10000, beam: 0.1, mockField: null, refresh: null };
+    var state = { spin: 0.4, tilt: TILT, simulationField: FIELDS[0], simulationTime: 0, snapshotTime: null, radiativeField: FIELDS[0], mc: {}, total: 10000, beam: 0.1, mockField: null, refresh: null };
 
-    function mockLocked(i) { return PANES[i].mock && !anyComplete(state); }
+    function tabLocked(i) { return (PANES[i].radiative && state.snapshotTime === null) || (PANES[i].mock && !anyComplete(state)); }
     function refreshTabs() {
       buttons.forEach(function (b, j) {
-        var locked = mockLocked(j);
+        var locked = tabLocked(j);
         b.setAttribute('aria-disabled', locked ? 'true' : 'false');
-        b.title = locked ? 'Finish a Monte Carlo observation in the Radiative transfer tab first' : '';
+        b.title = !locked ? '' : (PANES[j].radiative ? 'Pause or rewind the simulation first' : 'Finish a Monte Carlo observation in the Radiative transfer tab first');
       });
     }
     state.refresh = refreshTabs;
     function show(i) {
-      if (mockLocked(i)) return;
+      if (tabLocked(i)) return;
       if (cleanup) cleanup();
       buttons.forEach(function (b, j) {
         b.setAttribute('aria-selected', j === i ? 'true' : 'false');
@@ -631,7 +748,8 @@
         else if (e.key === 'End') next = PANES.length - 1;
         else return;
         e.preventDefault();
-        if (mockLocked(next)) next = e.key === 'ArrowRight' || e.key === 'Home' ? 0 : PANES.length - 2;
+        var direction = e.key === 'ArrowLeft' || e.key === 'End' ? -1 : 1;
+        while (tabLocked(next)) next = (next + direction + PANES.length) % PANES.length;
         show(next);
         buttons[next].focus();
       });
