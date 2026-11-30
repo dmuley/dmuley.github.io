@@ -10,10 +10,10 @@ background: dust
 
 Stars, planets, and galaxies are far too large and distant to ever be brought into a laboratory. The closest we can get to running controlled experiments on them is with computer simulations, modeling their evolution from physical first principles. As an undergraduate, I used numerical hydrodynamics methods to study the evolution of protoplanetary disks, in order to understand how gravitational disk-planet interaction and thermodynamics may have shaped the wide cavities and majestic spirals in observed systems.
 
-As the level of detail accessible to observations increases, so too must our computational treatment of the underlying physics. As a PhD student and a postdoc, I have developed extensions to the [PLUTO](https://plutocode.ph.unito.it) hydrodynamics code to stably and accurately capture the dynamical and thermodynamical coupling of gas, dust, and radiation. Post-processing snapshots from these simulations with the Monte Carlo radiative-transfer tool [RADMC3D](https://www.ita.uni-heidelberg.de/~dullemond/software/radmc-3d/) has predicted sometimes striking observational consequences.<!---In the future, I want to incorporate AI/ML somehow.--> The research highlights below describe a selection of my work; a full publication list can be found in [my CV]({{ '/cvs/cv_2026_09.pdf' | relative_url }}).
+As the level of detail accessible to observations increases, so too must our computational treatment of the underlying physics. As a PhD student and a postdoc, I have developed extensions to the [PLUTO](https://plutocode.ph.unito.it) hydrodynamics code to stably and accurately capture the dynamical and thermodynamical coupling of gas, dust, and radiation. Post-processing snapshots from these simulations with the Monte Carlo radiative-transfer tool [RADMC3D](https://www.ita.uni-heidelberg.de/~dullemond/software/radmc-3d/) has predicted sometimes striking observational consequences.<!---In the future, I want to incorporate AI/ML somehow.--> The research highlights below describe a selection of my work; a full publication list can be found in [my CV]({{ '/cvs/cv_2026_10.pdf' | relative_url }}).
 
 <div id="disk-viz" class="disk-viz"></div>
-<script defer src="{{ '/assets/js/disk-viz.js' | relative_url }}"></script>
+<!---<script defer src="{{ '/assets/js/disk-viz.js' | relative_url }}"></script>-->
 
 ## Numerical methods
 
